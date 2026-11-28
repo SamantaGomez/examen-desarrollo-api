@@ -1,59 +1,45 @@
 import express from 'express';
 
-import { InMemoryVacancyRepository } from './modules/vacancies/adapters/persistence/InMemoryVacancyRepository';
-import { VancacyService } from './modules/vacancies/application/VacancyService';
-import { createVacancyRouter } from './modules/vacancies/adapters/http/vacancyRoutes';
-import { errorHandler, notFoundHandler } from './shared/httpErrorHandlers';
-import { PostgresVacancyRepository } from './modules/vacancies/adapters/persistence/PostgresVacancyRepository';
-import { VacancyRepository } from './modules/vacancies/ports/VacancyRepository';
+import { MemberRepository } from './modules/members/ports/MemberRepository';
+import { InMemoryMemberRepository } from './modules/members/adapters/persistence/InMemoryMemberRepository';
+import { PostgresMemberRepository } from './modules/members/adapters/persistence/PostgresMemberRepository';
+import { MemberService } from './modules/members/application/MemberService';
+import { createMemberRouter } from './modules/members/adapters/http/memberRoutes';
+
 import { createPostgresPool } from './shared/database/postgresPool';
 
-import { CandidateRepository } from "./modules/candidates/ports/CandidateRepository";
-import { CandidateService } from "./modules/candidates/application/CandidateService";
-import { InMemoryCandidateRepository } from "./modules/candidates/adapters/persistence/InMemoryCandidateRepository";
-import { PostgresCandidateRepository } from "./modules/candidates/adapters/persistence/PostgresCandidateRepository";
-import { createCandidateRouter } from "./modules/candidates/adapters/http/candidateRoutes";
-
+import {
+  errorHandler,
+  notFoundHandler
+} from './shared/httpErrorHandlers';
 
 const app = express();
 
 app.use(express.json());
 
-const samplesVacancies = [
-    {id: 1, title: 'Desarrollador Backend', company:'Tech Ander', modality: 'remoto', salary: 800},
-    {id: 2, title: 'Analista de Datos', company:'DataSur', modality: 'híbrido', salary: 1200},
-];
+// Adapter selection
+const usePostgres =
+  process.env.MEMBERS_ADAPTER === 'sql' &&
+  Boolean(process.env.DATABASE_URL);
 
-//Repositorio: Guardando las vacantes
-const vacancyRepository: VacancyRepository = process.env.DATABASE_URL
-    ? new PostgresVacancyRepository(createPostgresPool(process.env.DATABASE_URL))
-    : new InMemoryVacancyRepository(samplesVacancies);
-
-
-//2) Servicio (casos de uso)
-const vancacyService = new VancacyService(vacancyRepository);
-
-//3) Rutas: se le entrega el servicio y se monta bajo el prefijo /vacancies
-app.use('/vacancies', createVacancyRouter(vancacyService));
-
-
-// Repositorio de candidatos.
-// PostgreSQL si existe DATABASE_URL; memoria en caso contrario.
-const candidateRepository: CandidateRepository = process.env.DATABASE_URL
-  ? new PostgresCandidateRepository(
-      createPostgresPool(process.env.DATABASE_URL)
+const memberRepository: MemberRepository = usePostgres
+  ? new PostgresMemberRepository(
+      createPostgresPool(process.env.DATABASE_URL!)
     )
-  : new InMemoryCandidateRepository();
+  : new InMemoryMemberRepository();
 
-// Servicio de aplicación.
-const candidateService = new CandidateService(candidateRepository);
+console.log(
+  `Members adapter: ${usePostgres ? 'sql' : 'memory'}`
+);
 
-// Registrar las rutas HTTP.
-app.use("/candidates", createCandidateRouter(candidateService));
+// Application service
+const memberService = new MemberService(memberRepository);
 
+// HTTP routes
+app.use('/members', createMemberRouter(memberService));
 
+// Shared error handlers
 app.use(notFoundHandler);
-
 app.use(errorHandler);
 
 export default app;
