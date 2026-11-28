@@ -1,22 +1,8 @@
--- Crea la tabla de vacantes 
-CREATE TABLE IF NOT EXISTS vacancies (
-
-  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-
-  title VARCHAR(150) NOT NULL,
-
-  company VARCHAR(150) NOT NULL,
-
-  modality VARCHAR(30) NOT NULL,
-
-  salary NUMERIC(10, 2) NOT NULL CHECK (salary > 0)
-);
-
-
--- Tabla de candidatos
-CREATE TABLE IF NOT EXISTS candidates (
+CREATE TABLE IF NOT EXISTS members (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     email VARCHAR(150) NOT NULL,
-    phone VARCHAR(30) NOT NULL
+    membership_type VARCHAR(30) NOT NULL
+        CHECK (membership_type IN ('estudiante', 'docente', 'externo')),
+    active BOOLEAN NOT NULL DEFAULT TRUE
 );
